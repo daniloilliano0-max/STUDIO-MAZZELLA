@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { Plus, X, Info, CheckCircle, ChevronDown, Trash2, AlertCircle } from 'lucide-react'
 import { format, addMonths, parseISO } from 'date-fns'
+import Modal from '../components/Modal'
+import { ordinaClienti } from '../lib/clienti'
 
 const OPT_PROSPETTO    = ['—', 'Da richiedere', 'Ricevuto ✓']
 const OPT_CARTELLA     = ['—', 'Da fare', 'In corso', 'Completato ✓']
@@ -69,7 +71,12 @@ function DropSelect({ value, options, onChange }) {
   )
 }
 
-const VUOTO = { cliente_id: '', importo_totale: '', numero_rate: '18', data_prima_rata: '', note: '' }
+const TIPI = [
+  { key: 'quinquies', label: 'Rottamazione Quinquies' },
+  { key: 'tributi_locali', label: 'Rottamazione Tributi Locali' },
+]
+
+const VUOTO = { cliente_id: '', tipo: 'quinquies', importo_totale: '', numero_rate: '18', data_prima_rata: '', note: '' }
 
 function nomeC(c) {
   if (!c) return '—'
@@ -96,9 +103,11 @@ function progressoRiga(r) {
 }
 
 export default function Rottamazioni({ clienteId = null }) {
+  const [tipoTab, setTipoTab] = useState('quinquies')
   const [tab, setTab] = useState('lavorazione')
   const [righe, setRighe] = useState([])
   const [clienti, setClienti] = useState([])
+  const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState(VUOTO)
   const [saving, setSaving] = useState(false)
@@ -113,10 +122,11 @@ export default function Rottamazioni({ clienteId = null }) {
     if (clienteId) q = q.eq('cliente_id', clienteId)
     const [{ data: r }, { data: c }] = await Promise.all([
       q,
-      supabase.from('clienti').select('id,ragione_sociale,nome,cognome,codice_fiscale').order('ragione_sociale,cognome'),
+      supabase.from('clienti').select('id,ragione_sociale,nome,cognome,codice_fiscale').order('ragione_sociale').order('cognome'),
     ])
     setRighe(r || [])
-    setClienti(c || [])
+    setClienti(ordinaClienti(c))
+    setLoading(false)
   }
 
   async function aggiorna(id, campo, valore) {
@@ -132,6 +142,7 @@ export default function Rottamazioni({ clienteId = null }) {
     const { error } = await supabase.from('rottamazioni').insert([{
       titolo: nomeC(clienteSel),
       cliente_id: form.cliente_id || clienteId || null,
+      tipo: form.tipo || 'quinquies',
       importo_totale: parseFloat(form.importo_totale) || 0,
       data_presentazione: form.data_prima_rata || null,
       stato: 'bozza', note: form.note, rate: rateArr,
@@ -162,11 +173,12 @@ export default function Rottamazioni({ clienteId = null }) {
     if (!error) load()
   }
 
-  const inLavorazione = righe.filter(r => !r.rottamazione_stato?.includes('Accettata'))
-  const inQuinquies   = righe.filter(r =>  r.rottamazione_stato?.includes('Accettata'))
+  const isEmbed = !!clienteId
+  const righeTipo     = isEmbed ? righe : righe.filter(r => (r.tipo || 'quinquies') === tipoTab)
+  const inLavorazione = righeTipo.filter(r => !r.rottamazione_stato?.includes('Accettata'))
+  const inQuinquies   = righeTipo.filter(r =>  r.rottamazione_stato?.includes('Accettata'))
   const displayRighe  = tab === 'lavorazione' ? inLavorazione : inQuinquies
   const totale = displayRighe.reduce((s, r) => s + (parseFloat(r.importo_totale) || 0), 0)
-  const isEmbed = !!clienteId
 
   // Colonne della tabella corrente
   const showRate = tab === 'quinquies'
@@ -196,7 +208,7 @@ export default function Rottamazioni({ clienteId = null }) {
               </div>
             </div>
           </div>
-          <button className="btn btn-gold" onClick={() => { setForm(VUOTO); setErrore(''); setModal(true) }} style={{ marginLeft: 'auto' }}>
+          <button className="btn btn-gold" onClick={() => { setForm({ ...VUOTO, tipo: tipoTab }); setErrore(''); setModal(true) }} style={{ marginLeft: 'auto' }}>
             <Plus size={14} /> Aggiungi Cliente
           </button>
         </div>
@@ -233,7 +245,38 @@ export default function Rottamazioni({ clienteId = null }) {
         </div>
       )}
 
-      {/* ── Tabs ── */}
+      {/* ── Tabs categoria (Quinquies / Tributi Locali) ── */}
+      {!isEmbed && (
+        <div style={{
+          display: 'flex', background: 'var(--bg3)',
+          border: '1.5px solid var(--border)', borderRadius: 12, padding: 4, gap: 4,
+        }}>
+          {TIPI.map(t => {
+            const n = righe.filter(r => (r.tipo || 'quinquies') === t.key).length
+            return (
+              <button key={t.key} onClick={() => { setTipoTab(t.key); setTab('lavorazione') }} style={{
+                flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                padding: '8px 16px', borderRadius: 9,
+                background: tipoTab === t.key ? 'var(--accent)' : 'transparent',
+                border: tipoTab === t.key ? '1.5px solid var(--accent)' : '1.5px solid transparent',
+                cursor: 'pointer', fontFamily: 'inherit',
+                fontSize: 13, fontWeight: tipoTab === t.key ? 700 : 500,
+                color: tipoTab === t.key ? '#fff' : 'var(--text3)',
+                transition: 'all .15s',
+              }}>
+                {t.label}
+                <span style={{
+                  background: tipoTab === t.key ? 'rgba(255,255,255,0.2)' : 'var(--bg5)',
+                  color: tipoTab === t.key ? '#fff' : 'var(--text3)',
+                  fontSize: 10, fontWeight: 800, padding: '1px 7px', borderRadius: 99,
+                }}>{n}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {/* ── Tabs stato ── */}
       <div style={{
         display: 'flex', background: 'var(--bg3)',
         border: '1.5px solid var(--border)', borderRadius: 12, padding: 4, gap: 4,
@@ -348,14 +391,24 @@ export default function Rottamazioni({ clienteId = null }) {
                 </tr>
               )
             })}
-            {displayRighe.length === 0 && (
+            {loading && Array.from({ length: 4 }).map((_, i) => (
+              <tr key={`sk-${i}`}>
+                <td colSpan={numColonne} style={{ padding: '10px 14px' }}><div className="skeleton" style={{ height: 16, width: `${65 - i * 8}%` }} /></td>
+              </tr>
+            ))}
+            {!loading && displayRighe.length === 0 && (
               <tr>
                 <td colSpan={numColonne} style={{ padding: '40px', textAlign: 'center' }}>
                   <div style={{ color: 'var(--text4)', fontSize: 32, marginBottom: 10 }}>📋</div>
                   <div style={{ fontSize: 14, color: 'var(--text3)', fontWeight: 600 }}>Nessun cliente in questa sezione</div>
-                  <div style={{ fontSize: 12, color: 'var(--text4)', marginTop: 4 }}>
+                  <div style={{ fontSize: 12, color: 'var(--text4)', marginTop: 4, marginBottom: tab === 'lavorazione' && !isEmbed ? 14 : 0 }}>
                     {tab === 'lavorazione' ? 'Aggiungi un cliente per iniziare.' : 'I clienti con Rottamazione Accettata ✓ appariranno qui.'}
                   </div>
+                  {tab === 'lavorazione' && !isEmbed && (
+                    <button className="btn btn-gold" onClick={() => { setForm({ ...VUOTO, tipo: tipoTab }); setErrore(''); setModal(true) }}>
+                      <Plus size={14} /> Aggiungi cliente
+                    </button>
+                  )}
                 </td>
               </tr>
             )}
@@ -379,8 +432,7 @@ export default function Rottamazioni({ clienteId = null }) {
 
       {/* ── Modal aggiungi ── */}
       {modal && (
-        <div className="overlay" onClick={() => setModal(false)}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
+        <Modal onClose={() => setModal(false)}>
             <div style={{ padding: '18px 22px', borderBottom: '1.5px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h2 style={{ fontSize: 16, fontWeight: 750, color: 'var(--text1)' }}>Aggiungi rottamazione</h2>
@@ -400,6 +452,12 @@ export default function Rottamazioni({ clienteId = null }) {
                   </select>
                 </div>
               )}
+              <div>
+                <label className="lbl">Tipo rottamazione *</label>
+                <select className="inp" value={form.tipo} onChange={e => setForm(f => ({ ...f, tipo: e.target.value }))}>
+                  {TIPI.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
+                </select>
+              </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
                   <label className="lbl">Importo totale (€) *</label>
@@ -424,10 +482,10 @@ export default function Rottamazioni({ clienteId = null }) {
                 </div>
               )}
               <div>
-                <label className="lbl">Note</label>
+                <label className="lbl">Note operative</label>
                 <textarea className="inp" rows={2} value={form.note}
                   onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
-                  style={{ resize: 'none' }} placeholder="Annotazioni opzionali..." />
+                  style={{ resize: 'none' }} placeholder="Es. cose da fare ancora, bollettini da consegnare..." />
               </div>
               {errore && (
                 <div style={{ padding: '10px 14px', background: 'rgba(220,38,38,0.06)', border: '1.5px solid rgba(220,38,38,0.16)', borderRadius: 10, fontSize: 12.5, color: '#991b1b', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -442,8 +500,7 @@ export default function Rottamazioni({ clienteId = null }) {
                 {saving ? <><span className="spinner" style={{ width: 14, height: 14, borderTopColor: '#fff', borderColor: 'rgba(255,255,255,0.3)' }} /> Salvo...</> : <><Plus size={14} /> Aggiungi</>}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

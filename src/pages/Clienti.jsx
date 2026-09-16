@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { Plus, Search, ChevronRight, User, Building2, X, Users, Filter } from 'lucide-react'
+import Modal from '../components/Modal'
+import { ordinaClienti } from '../lib/clienti'
 
 const VUOTO = { tipo: 'persona_fisica', ragione_sociale: '', nome: '', cognome: '', codice_fiscale: '', partita_iva: '', telefono: '', email: '', regime_fiscale: 'ordinario', stato: 'attivo', note: '' }
 
@@ -10,6 +12,7 @@ export default function Clienti() {
   const navigate = useNavigate()
   const toast = useToast()
   const [clienti, setClienti] = useState([])
+  const [loading, setLoading] = useState(true)
   const [q, setQ] = useState('')
   const [filtroTipo, setFiltroTipo] = useState('')
   const [modal, setModal] = useState(false)
@@ -24,8 +27,9 @@ export default function Clienti() {
   async function load() {
     const { data } = await supabase.from('clienti')
       .select('id,ragione_sociale,nome,cognome,codice_fiscale,partita_iva,telefono,email,tipo,stato,regime_fiscale')
-      .order('ragione_sociale,cognome')
-    setClienti(data || [])
+      .order('ragione_sociale').order('cognome')
+    setClienti(ordinaClienti(data))
+    setLoading(false)
   }
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
@@ -116,7 +120,7 @@ export default function Clienti() {
                 <td className="td">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
                     <div style={{ width: 34, height: 34, borderRadius: 9, background: c.tipo === 'societa' ? 'var(--blue-dim)' : 'var(--purple-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: `1px solid ${c.tipo === 'societa' ? 'var(--blue-glow)' : 'rgba(168,85,247,.2)'}` }}>
-                      {c.tipo === 'societa' ? <Building2 size={14} color="var(--blue2)" /> : <User size={14} color="#d8b4fe" />}
+                      {c.tipo === 'societa' ? <Building2 size={14} color="var(--blue2)" /> : <User size={14} color="#7e22ce" />}
                     </div>
                     <div>
                       <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text1)', letterSpacing: '-.02em' }}>{label(c)}</div>
@@ -148,12 +152,22 @@ export default function Clienti() {
                 </td>
               </tr>
             ))}
-            {filtered.length === 0 && (
+            {loading && Array.from({ length: 5 }).map((_, i) => (
+              <tr key={`sk-${i}`}>
+                <td className="td" colSpan={6}><div className="skeleton" style={{ height: 16, width: `${70 - i * 8}%` }} /></td>
+              </tr>
+            ))}
+            {!loading && filtered.length === 0 && (
               <tr><td colSpan={6}>
                 <div className="empty-state">
                   <div className="empty-state-icon"><Users size={32} /></div>
-                  <div className="empty-state-title">{q ? 'Nessun cliente trovato' : 'Nessun cliente'}</div>
-                  <div className="empty-state-sub">{q ? `Nessun risultato per "${q}"` : 'Aggiungi il primo cliente'}</div>
+                  <div className="empty-state-title">{q || filtroTipo ? 'Nessun cliente trovato' : 'Nessun cliente'}</div>
+                  <div className="empty-state-sub" style={{ marginBottom: q || filtroTipo ? 0 : 14 }}>{q ? `Nessun risultato per "${q}"` : filtroTipo ? 'Prova a modificare i filtri' : 'Aggiungi il primo cliente per iniziare'}</div>
+                  {!(q || filtroTipo) && (
+                    <button className="btn btn-primary" onClick={() => { setForm(VUOTO); setErr(''); setModal(true) }}>
+                      <Plus size={14} /> Nuovo cliente
+                    </button>
+                  )}
                 </div>
               </td></tr>
             )}
@@ -163,8 +177,7 @@ export default function Clienti() {
 
       {/* Modal nuovo cliente */}
       {modal && (
-        <div className="overlay" onClick={() => setModal(false)}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
+        <Modal onClose={() => setModal(false)}>
             <div className="modal-header">
               <div>
                 <h2 style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text1)', letterSpacing: '-.03em' }}>Nuovo cliente</h2>
@@ -222,7 +235,7 @@ export default function Clienti() {
               <div><label className="lbl">Note <span style={{ color: 'var(--text4)', fontWeight: 400, textTransform: 'none' }}>(opzionale)</span></label>
                 <textarea className="inp" rows={2} value={form.note} onChange={e => set('note', e.target.value)} placeholder="Informazioni aggiuntive..." style={{ resize: 'none' }} />
               </div>
-              {err && <div style={{ padding: '9px 13px', background: 'var(--red-dim)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 9, fontSize: 13, color: '#f87171' }}>{err}</div>}
+              {err && <div style={{ padding: '9px 13px', background: 'var(--red-dim)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 9, fontSize: 13, color: '#dc2626' }}>{err}</div>}
             </div>
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setModal(false)}>Annulla</button>
@@ -230,8 +243,7 @@ export default function Clienti() {
                 {saving ? <><span className="spinner" style={{ width: 13, height: 13, borderTopColor: '#fff', borderColor: 'rgba(255,255,255,.3)' }} /> Salvo...</> : <><Plus size={13} /> Salva cliente</>}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

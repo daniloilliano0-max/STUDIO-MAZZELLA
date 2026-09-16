@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { Search, User, Building2, FileText, Calendar, X, ArrowRight, Hash } from 'lucide-react'
 
 const SCORCIATOIE = [
-  { label: 'Dashboard',       path: '/',             icon: Hash,       color: '#60a5fa' },
+  { label: 'Dashboard',       path: '/',             icon: Hash,       color: '#2563eb' },
   { label: 'Nuova pratica',   path: '/pratiche',     icon: FileText,   color: '#f59e0b' },
   { label: 'Calendario',      path: '/calendario',   icon: Calendar,   color: '#a855f7' },
   { label: 'Notifiche',       path: '/notifiche',    icon: Hash,       color: '#ef4444' },
@@ -37,7 +37,7 @@ export default function SpotlightSearch({ open, onClose }) {
       supabase.from('scadenze').select('id,titolo,data_scadenza').ilike('titolo', like).eq('completata', false).limit(3),
     ])
     const res = [
-      ...(clienti||[]).map(c => ({ tipo: 'cliente', id: c.id, label: c.ragione_sociale || `${c.nome||''} ${c.cognome||''}`.trim(), sub: c.tipo === 'societa' ? 'Società' : 'Persona fisica', path: `/clienti/${c.id}`, Icon: c.tipo === 'societa' ? Building2 : User, color: '#60a5fa' })),
+      ...(clienti||[]).map(c => ({ tipo: 'cliente', id: c.id, label: c.ragione_sociale || `${c.nome||''} ${c.cognome||''}`.trim(), sub: c.tipo === 'societa' ? 'Società' : 'Persona fisica', path: `/clienti/${c.id}`, Icon: c.tipo === 'societa' ? Building2 : User, color: '#2563eb' })),
       ...(pratiche||[]).map(p => ({ tipo: 'pratica', id: p.id, label: p.titolo, sub: `Pratica · ${p.stato?.replace('_',' ')}`, path: '/pratiche', Icon: FileText, color: '#f59e0b' })),
       ...(scadenze||[]).map(s => ({ tipo: 'scadenza', id: s.id, label: s.titolo, sub: `Scadenza · ${new Date(s.data_scadenza).toLocaleDateString('it-IT')}`, path: '/notifiche', Icon: Calendar, color: '#a855f7' })),
     ]

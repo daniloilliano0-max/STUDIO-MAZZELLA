@@ -1,0 +1,1 @@
+function n(e){return e&&(e.ragione_sociale||`${e.nome||""} ${e.cognome||""}`.trim())||"—"}function t(e){return[...e||[]].sort((i,o)=>n(i).localeCompare(n(o),"it",{sensitivity:"base"}))}export{n,t as o};

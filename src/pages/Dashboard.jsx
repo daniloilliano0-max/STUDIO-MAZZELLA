@@ -3,39 +3,29 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import {
   Users, FolderOpen, AlertTriangle, CreditCard,
-  ChevronRight, Clock, TrendingUp, ArrowUpRight,
+  ChevronRight, Clock, TrendingUp,
   CalendarDays, Landmark, Trash2, CheckCircle2,
   Activity, Zap
 } from 'lucide-react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 
 const STATI_COLOR = {
-  aperta: '#3b82f6', in_corso: '#f59e0b', completata: '#22c55e',
-  sospesa: '#f97316', urgente: '#ef4444', in_attesa: '#a855f7', archiviata: '#64748b',
+  da_iniziare: '#3b82f6', in_lavorazione: '#f59e0b', in_attesa_cliente: '#a855f7', inviata: '#0ea5e9', completata: '#22c55e',
 }
 const STATI_LABEL = {
-  aperta: 'Aperta', in_corso: 'In corso', completata: 'Completata',
-  sospesa: 'Sospesa', urgente: 'Urgente', in_attesa: 'In attesa', archiviata: 'Archiviata',
+  da_iniziare: 'Da iniziare', in_lavorazione: 'In lavorazione', in_attesa_cliente: 'In attesa cliente', inviata: 'Inviata', completata: 'Completata',
 }
 
-const KpiCard = memo(({ label, value, icon: Icon, color, href, sub, trend }) => {
+const KpiCard = memo(({ label, value, icon: Icon, color, href, sub }) => {
   const nav = useNavigate()
   return (
-    <button className="kpi-card" onClick={() => nav(href)} style={{ width: '100%', border: `1px solid var(--border2)` }}>
-      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, ${color} 0%, transparent 65%)`, opacity: .8 }} />
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 }}>
-        <div style={{ width: 38, height: 38, borderRadius: 10, background: color + '14', display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${color}22` }}>
-          <Icon size={17} color={color} />
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 11, color: 'var(--text4)', background: 'var(--bg4)', padding: '3px 8px', borderRadius: 6, border: '1px solid var(--border2)' }}>
-          <ArrowUpRight size={10} />Apri
-        </div>
+    <button className="kpi-card" onClick={() => nav(href)} style={{ width: '100%', border: `1px solid var(--border2)`, padding: '12px 14px', textAlign: 'left' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
+        <Icon size={13} color={color} />
+        <span style={{ fontSize: 11.5, color: 'var(--text3)', fontWeight: 500, letterSpacing: '-.01em' }}>{label}</span>
       </div>
-      <div style={{ fontSize: 32, fontWeight: 800, color: 'var(--text1)', letterSpacing: '-.05em', lineHeight: 1, marginBottom: 6 }}>{value}</div>
-      <div style={{ fontSize: 12.5, color: 'var(--text3)', fontWeight: 500, letterSpacing: '-.01em' }}>{label}</div>
-      {sub && <div style={{ fontSize: 11.5, color, marginTop: 7, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
-        <div style={{ width: 5, height: 5, borderRadius: '50%', background: color, flexShrink: 0 }} />{sub}
-      </div>}
+      <div style={{ fontSize: 21, fontWeight: 700, color: 'var(--text1)', letterSpacing: '-.03em', lineHeight: 1 }}>{value}</div>
+      {sub && <div style={{ fontSize: 10.5, color, marginTop: 4, fontWeight: 600 }}>{sub}</div>}
     </button>
   )
 })
@@ -56,7 +46,7 @@ function CustomTooltip({ active, payload, label }) {
 
 export default function Dashboard() {
   const nav = useNavigate()
-  const [stats, setStats] = useState({ clienti: 0, pratiche: 0, scadenze: 0, rateizzi: 0 })
+  const [stats, setStats] = useState({ clienti: 0, pratiche: 0, scadenze: 0, rateizzi: 0, inAttesa: 0, rottamazioni: 0, moduli: 0, telefoni: 0 })
   const [scadenze, setScadenze] = useState([])
   const [praticheUrgenti, setPraticheUrgenti] = useState([])
   const [piePratiche, setPiePratiche] = useState([])
@@ -72,19 +62,24 @@ export default function Dashboard() {
     const [
       { count: nc }, { count: pc }, { count: sc }, { count: rc },
       { data: scad }, { data: prat },
+      { count: ac }, { count: rtc }, { count: mc }, { count: tc },
     ] = await Promise.all([
       supabase.from('clienti').select('*', { count: 'exact', head: true }).eq('stato', 'attivo'),
-      supabase.from('pratiche').select('*', { count: 'exact', head: true }).neq('stato', 'completata'),
+      supabase.from('pratiche').select('*', { count: 'exact', head: true }).neq('stato', 'completata').neq('stato', 'inviata'),
       supabase.from('scadenze').select('*', { count: 'exact', head: true }).gte('data_scadenza', oggi).lte('data_scadenza', fra7).eq('completata', false),
       supabase.from('rateizzazioni').select('*', { count: 'exact', head: true }).eq('stato', 'attiva'),
       supabase.from('scadenze').select('*, clienti(ragione_sociale,nome,cognome)').gte('data_scadenza', oggi).lte('data_scadenza', fra14).eq('completata', false).order('data_scadenza').limit(8),
-      supabase.from('pratiche').select('stato').neq('stato', 'completata').neq('stato', 'archiviata'),
+      supabase.from('pratiche').select('stato').neq('stato', 'completata').neq('stato', 'inviata'),
+      supabase.from('pratiche').select('*', { count: 'exact', head: true }).eq('stato', 'in_attesa_cliente'),
+      supabase.from('rottamazioni').select('*', { count: 'exact', head: true }),
+      supabase.from('documenti').select('*', { count: 'exact', head: true }),
+      supabase.from('clienti').select('*', { count: 'exact', head: true }).not('telefono', 'is', null),
     ])
 
-    setStats({ clienti: nc || 0, pratiche: pc || 0, scadenze: sc || 0, rateizzi: rc || 0 })
+    setStats({ clienti: nc || 0, pratiche: pc || 0, scadenze: sc || 0, rateizzi: rc || 0, inAttesa: ac || 0, rottamazioni: rtc || 0, moduli: mc || 0, telefoni: tc || 0 })
     // Pratiche con scadenza oggi o domani
     const fra2 = new Date(Date.now() + 2 * 86400000).toISOString().split('T')[0]
-    const { data: pu } = await supabase.from('pratiche').select('id,titolo,stato,data_scadenza,clienti(ragione_sociale,nome,cognome)').gte('data_scadenza', oggi).lte('data_scadenza', fra2).neq('stato','completata').neq('stato','archiviata').order('data_scadenza').limit(5)
+    const { data: pu } = await supabase.from('pratiche').select('id,titolo,stato,data_scadenza,clienti(ragione_sociale,nome,cognome)').gte('data_scadenza', oggi).lte('data_scadenza', fra2).neq('stato','completata').neq('stato','inviata').order('data_scadenza').limit(5)
     setPraticheUrgenti(pu || [])
     setScadenze(scad || [])
     const counts = {}
@@ -106,6 +101,10 @@ export default function Dashboard() {
     { label: 'Pratiche aperte',  value: stats.pratiche,  icon: FolderOpen,    color: '#f59e0b', href: '/pratiche',    sub: stats.pratiche > 0 ? `${stats.pratiche} da gestire` : 'Nessuna aperta' },
     { label: 'Scadenze 7 giorni', value: stats.scadenze, icon: AlertTriangle, color: stats.scadenze > 0 ? '#ef4444' : '#22c55e', href: '/notifiche', sub: stats.scadenze > 0 ? 'Richiedono attenzione' : 'Tutto in ordine' },
     { label: 'Rateizzi attivi',  value: stats.rateizzi,  icon: CreditCard,    color: '#a855f7', href: '/rateizzi',    sub: stats.rateizzi > 0 ? 'Piani in corso' : null },
+    { label: 'In attesa cliente', value: stats.inAttesa, icon: Clock,         color: '#0ea5e9', href: '/pratiche',    sub: null },
+    { label: 'Rottamazioni',     value: stats.rottamazioni, icon: Trash2,     color: '#f97316', href: '/rottamazioni', sub: null },
+    { label: 'Moduli archiviati', value: stats.moduli,   icon: Activity,      color: '#14b8a6', href: '/moduli',      sub: null },
+    { label: 'Contatti in rubrica', value: stats.telefoni, icon: TrendingUp,  color: '#84cc16', href: '/rubrica',     sub: null },
   ]
 
   if (loading) return (
@@ -132,9 +131,6 @@ export default function Dashboard() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={() => nav('/cassa')} className="btn btn-ghost" style={{ fontSize: 12.5 }}>
-            <Landmark size={13} /> Reg. Cassa
-          </button>
           <button onClick={() => nav('/pratiche')} className="btn btn-primary" style={{ fontSize: 12.5 }}>
             <Zap size={13} /> Nuova pratica
           </button>
@@ -142,7 +138,7 @@ export default function Dashboard() {
       </div>
 
       {/* KPI row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8 }}>
         {KPIS.map((k, i) => <KpiCard key={i} {...k} />)}
       </div>
 
@@ -153,7 +149,7 @@ export default function Dashboard() {
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border2)', display: 'flex', alignItems: 'center', gap: 9 }}>
             <div style={{ width: 30, height: 30, borderRadius: 8, background: stats.scadenze > 0 ? 'var(--red-dim)' : 'var(--green-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${stats.scadenze > 0 ? 'rgba(239,68,68,.2)' : 'rgba(34,197,94,.2)'}` }}>
-              <Clock size={14} color={stats.scadenze > 0 ? '#f87171' : '#4ade80'} />
+              <Clock size={14} color={stats.scadenze > 0 ? '#dc2626' : '#16a34a'} />
             </div>
             <div>
               <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text1)', letterSpacing: '-.02em' }}>Scadenze imminenti</span>
@@ -234,7 +230,7 @@ export default function Dashboard() {
       {/* Quick nav */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
         {[
-          { icon: Landmark, label: 'Reg. Cassa', sub: 'Registra presenze oggi', href: '/cassa', color: '#22c55e' },
+          { icon: Users, label: 'Rubrica', sub: 'Contatti e telefoni clienti', href: '/rubrica', color: '#22c55e' },
           { icon: Trash2Icon, label: 'Rottamazioni', sub: 'Gestisci pratiche', href: '/rottamazioni', color: '#f59e0b' },
           { icon: CalendarDays, label: 'Calendario', sub: 'Scadenze e appuntamenti', href: '/calendario', color: '#a855f7' },
         ].map((q, i) => (

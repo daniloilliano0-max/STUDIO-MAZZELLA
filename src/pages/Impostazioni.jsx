@@ -1,12 +1,11 @@
 import { useAuth } from '../hooks/useAuth'
-import { Settings, User, Shield, Info, Database, Cpu, Zap, ChevronRight } from 'lucide-react'
+import { Settings, User, Shield, Info, Database, Zap, ChevronRight } from 'lucide-react'
 
 export default function Impostazioni() {
   const { profile, user } = useAuth()
 
   const systemItems = [
     { label:'Database', value:'Supabase · Connesso', ok:true,  Icon:Database },
-    { label:'AI Gemini', value:import.meta.env.VITE_GEMINI_API_KEY ? 'Configurata ✓' : 'Chiave mancante', ok:!!import.meta.env.VITE_GEMINI_API_KEY, Icon:Cpu },
     { label:'Versione app', value:'Studio Mazzella v8.0', ok:null, Icon:Zap },
   ]
 
@@ -44,7 +43,7 @@ export default function Impostazioni() {
       <div className="card" style={{ padding:0, overflow:'hidden' }}>
         <div style={{ padding:'14px 18px', borderBottom:'1px solid var(--border2)', display:'flex', alignItems:'center', gap:9 }}>
           <div style={{ width:30, height:30, borderRadius:8, background:'rgba(168,85,247,.1)', border:'1px solid rgba(168,85,247,.2)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-            <Shield size={14} color="#d8b4fe" />
+            <Shield size={14} color="#7e22ce" />
           </div>
           <span style={{ fontSize:13.5, fontWeight:600, color:'var(--text1)', letterSpacing:'-.02em' }}>Sistema</span>
         </div>
@@ -55,7 +54,7 @@ export default function Impostazioni() {
                 <item.Icon size={14} color="var(--text4)" />
               </div>
               <span style={{ fontSize:13, color:'var(--text3)', flex:1, letterSpacing:'-.01em' }}>{item.label}</span>
-              <span style={{ fontSize:12.5, fontWeight:600, color: item.ok===false ? '#f87171' : item.ok===true ? '#4ade80' : 'var(--amber2)' }}>{item.value}</span>
+              <span style={{ fontSize:12.5, fontWeight:600, color: item.ok===false ? '#dc2626' : item.ok===true ? '#16a34a' : 'var(--amber2)' }}>{item.value}</span>
             </div>
           ))}
         </div>

@@ -20,14 +20,13 @@ export default function FAB() {
   }, [])
 
   return (
-    // Positioned left of the LexAI button (which is at right:22, bottom:22)
-    <div ref={ref} style={{ position: 'fixed', right: 82, bottom: 22, zIndex: 48 }}>
+    <div ref={ref} style={{ position: 'fixed', right: 22, bottom: 22, zIndex: 48 }}>
       {open && (
         <div style={{
           position: 'absolute', bottom: 58, right: 0,
           background: 'var(--bg3)', border: '1px solid var(--border3)',
           borderRadius: 12, padding: '5px', minWidth: 185,
-          boxShadow: '0 16px 40px rgba(0,0,0,.5)',
+          boxShadow: '0 16px 40px rgba(15,20,32,.16)',
           animation: 'fabPop .15s cubic-bezier(.16,1,.3,1)',
         }}>
           {ACTIONS.map(a => (

@@ -3,12 +3,15 @@ import { supabase } from '../lib/supabase'
 import { Plus, ChevronDown, ChevronUp, Check, X, Trash2 } from 'lucide-react'
 import { format, addMonths, parseISO } from 'date-fns'
 import { it } from 'date-fns/locale'
+import Modal from '../components/Modal'
+import { ordinaClienti } from '../lib/clienti'
 
 const VUOTO = { titolo: '', cliente_id: '', importo_totale: '', numero_rate: '12', data_prima_rata: '', stato: 'attiva', note: '' }
 
 export default function Rateizzi() {
   const [lista, setLista] = useState([])
   const [clienti, setClienti] = useState([])
+  const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState(VUOTO)
   const [saving, setSaving] = useState(false)
@@ -20,10 +23,11 @@ export default function Rateizzi() {
   async function load() {
     const [{ data: r }, { data: c }] = await Promise.all([
       supabase.from('rateizzazioni').select('*, clienti(ragione_sociale,nome,cognome)').order('created_at', { ascending: false }),
-      supabase.from('clienti').select('id,ragione_sociale,nome,cognome').order('ragione_sociale,cognome'),
+      supabase.from('clienti').select('id,ragione_sociale,nome,cognome').order('ragione_sociale').order('cognome'),
     ])
     setLista(r || [])
-    setClienti(c || [])
+    setClienti(ordinaClienti(c))
+    setLoading(false)
   }
 
   async function apriRate(id) {
@@ -66,11 +70,14 @@ export default function Rateizzi() {
     }]).select().single()
 
     if (!error && rat) {
-      // Genera rate mensili
+      // Genera rate mensili — l'ultima rata assorbe l'eventuale resto dei centesimi
+      // in modo che la somma delle rate coincida esattamente col totale
+      const sommaParziale = Math.round(importoRata * (nr - 1) * 100) / 100
+      const ultimaRata = Math.round((totale - sommaParziale) * 100) / 100
       const rateArr = Array.from({ length: nr }, (_, i) => ({
         rateizzazione_id: rat.id,
         numero: i + 1,
-        importo: importoRata,
+        importo: i === nr - 1 ? ultimaRata : importoRata,
         data_scadenza: format(addMonths(primaData, i), 'yyyy-MM-dd'),
         pagata: false,
       }))
@@ -130,7 +137,7 @@ export default function Rateizzi() {
               <div style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14, cursor: 'pointer' }} onClick={() => apriRate(r.id)}>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <span style={{ fontSize: 14, fontWeight: 600, color: '#e2e8f0' }}>{r.titolo}</span>
+                    <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text1)' }}>{r.titolo}</span>
                     <span className={`badge ${r.stato === 'attiva' ? 'badge-green' : 'badge-gray'}`}>{r.stato}</span>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text4)' }}>{nomeCliente(r)} · €{parseFloat(r.importo_totale || 0).toLocaleString('it-IT')} · {r.numero_rate} rate</div>
@@ -148,9 +155,9 @@ export default function Rateizzi() {
               </div>
 
               {isOpen && (
-                <div style={{ borderTop: '1px solid #111c2e' }}>
+                <div style={{ borderTop: '1px solid var(--border)' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead><tr style={{ borderBottom: '1px solid #111c2e' }}>
+                    <thead><tr style={{ borderBottom: '1px solid var(--border)' }}>
                       <th className="th">#</th>
                       <th className="th">Importo</th>
                       <th className="th">Scadenza</th>
@@ -162,7 +169,7 @@ export default function Rateizzi() {
                       {(rate[r.id] || []).map(rata => (
                         <tr key={rata.id} className="tr" style={{ background: rata.numero === 10 ? 'rgba(249,115,22,0.04)' : undefined }}>
                           <td className="td">
-                            <span style={{ fontWeight: rata.numero === 10 ? 700 : 400, color: rata.numero === 10 ? '#fb923c' : 'var(--text3)' }}>
+                            <span style={{ fontWeight: rata.numero === 10 ? 700 : 400, color: rata.numero === 10 ? '#c2410c' : 'var(--text3)' }}>
                               {rata.numero === 10 ? '⚠ 10' : rata.numero}
                             </span>
                           </td>
@@ -184,14 +191,27 @@ export default function Rateizzi() {
             </div>
           )
         })}
-        {lista.length === 0 && <div className="card" style={{ textAlign: 'center', padding: 40, color: 'var(--text4)' }}>Nessun piano di rateizzazione. Crea il primo!</div>}
+        {loading && Array.from({ length: 3 }).map((_, i) => (
+          <div key={`sk-${i}`} className="card" style={{ padding: 16 }}>
+            <div className="skeleton" style={{ height: 16, width: `${60 - i * 10}%`, marginBottom: 8 }} />
+            <div className="skeleton" style={{ height: 12, width: `${40 - i * 5}%` }} />
+          </div>
+        ))}
+        {!loading && lista.length === 0 && (
+          <div className="card" style={{ textAlign: 'center', padding: 40 }}>
+            <div style={{ color: 'var(--text3)', fontSize: 14, fontWeight: 600, marginBottom: 4 }}>Nessun piano di rateizzazione</div>
+            <div style={{ color: 'var(--text4)', fontSize: 12.5, marginBottom: 14 }}>Crea il primo piano per iniziare</div>
+            <button className="btn btn-primary" onClick={() => { setForm(VUOTO); setModal(true) }} style={{ margin: '0 auto' }}>
+              <Plus size={14} /> Nuovo piano
+            </button>
+          </div>
+        )}
       </div>
 
       {modal && (
-        <div className="overlay" onClick={() => setModal(false)}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
-            <div style={{ padding: '18px 20px', borderBottom: '1px solid #111c2e' }}>
-              <h2 style={{ fontSize: 16, fontWeight: 700, color: '#f1f5f9' }}>Nuovo piano rateizzi</h2>
+        <Modal onClose={() => setModal(false)}>
+            <div style={{ padding: '18px 20px', borderBottom: '1px solid var(--border2)' }}>
+              <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text1)' }}>Nuovo piano rateizzi</h2>
             </div>
             <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div><label className="lbl">Titolo</label><input className="inp" value={form.titolo} onChange={e => setForm(f => ({ ...f, titolo: e.target.value }))} placeholder="Es. Rateizzazione IRPEF 2023" /></div>
@@ -216,8 +236,13 @@ export default function Rateizzi() {
                   </select>
                 </div>
               </div>
+              {form.importo_totale && form.numero_rate && (
+                <div style={{ padding: '10px 14px', background: 'var(--accent-dim)', border: '1.5px solid var(--accent-glow)', borderRadius: 10, fontSize: 12.5, color: 'var(--accent)' }}>
+                  📊 Rata mensile stimata: <strong>€ {(parseFloat(form.importo_totale || 0) / parseInt(form.numero_rate || 1)).toLocaleString('it-IT', { minimumFractionDigits: 2 })}</strong> — totale € {parseFloat(form.importo_totale || 0).toLocaleString('it-IT', { minimumFractionDigits: 2 })}
+                </div>
+              )}
               {parseInt(form.numero_rate) >= 10 && (
-                <div style={{ background: 'rgba(249,115,22,0.06)', border: '1px solid rgba(249,115,22,0.2)', borderRadius: 9, padding: '10px 12px', fontSize: 12, color: '#fb923c' }}>
+                <div style={{ background: 'rgba(249,115,22,0.06)', border: '1px solid rgba(249,115,22,0.2)', borderRadius: 9, padding: '10px 12px', fontSize: 12, color: '#c2410c' }}>
                   ⚠️ Con {form.numero_rate} rate, verrà creata automaticamente una scadenza di avviso per la 10ª rata.
                 </div>
               )}
@@ -227,8 +252,7 @@ export default function Rateizzi() {
               <button className="btn btn-ghost" onClick={() => setModal(false)}>Annulla</button>
               <button className="btn btn-gold" onClick={salva} disabled={saving || !form.titolo || !form.importo_totale}>{saving ? 'Salvo...' : 'Salva'}</button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

@@ -4,42 +4,38 @@ import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import {
   LayoutDashboard, Users, FolderOpen, Calendar, CreditCard, Trash2,
-  Landmark, FileText, Globe, BookOpen, Mail, Settings, LogOut,
-  Bell, Search, StickyNote, X, ChevronLeft, ChevronRight, HardDrive, BarChart2, Plus, Bot
+  FileText, Globe, Phone, Settings, LogOut, CalendarClock,
+  Bell, Search, StickyNote, X, ChevronLeft, ChevronRight, Plus, Bot
 } from 'lucide-react'
-import LexAI from './LexAI'
 import FAB from './FAB'
 import SpotlightSearch from './SpotlightSearch'
 
 const NAV = [
   { section: 'GESTIONE', items: [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/clienti', label: 'Clienti', icon: Users },
+    { to: '/notifiche', label: 'Notifiche', icon: Bell },
     { to: '/pratiche', label: 'Pratiche', icon: FolderOpen },
     { to: '/calendario', label: 'Calendario', icon: Calendar },
+    { to: '/appuntamenti', label: 'Appuntamenti', icon: CalendarClock },
   ]},
   { section: 'FISCALE', items: [
-    { to: '/rateizzi', label: 'Rateizzi', icon: CreditCard },
     { to: '/rottamazioni', label: 'Rottamazioni', icon: Trash2 },
-    { to: '/cassa', label: 'Reg. Cassa', icon: Landmark },
+    { to: '/rateizzi', label: 'Rateizzi', icon: CreditCard },
   ]},
-  { section: 'STRUMENTI', items: [
-    { to: '/documenti', label: 'Documenti', icon: FileText },
-    { to: '/email-ai', label: 'Email AI', icon: Mail },
-    { to: '/report', label: 'Report', icon: BarChart2 },
-    { to: '/backup', label: 'Backup', icon: HardDrive },
-    { to: '/portali', label: 'Portali', icon: Globe },
-    { to: '/guide', label: 'Guide', icon: BookOpen },
+  { section: 'ANAGRAFICA', items: [
+    { to: '/clienti', label: 'Clienti', icon: Users },
+    { to: '/moduli', label: 'Moduli', icon: FileText },
+    { to: '/rubrica', label: 'Rubrica', icon: Phone },
+    { to: '/portali', label: 'Accessi Portali', icon: Globe },
+    { to: '/impostazioni', label: 'Impostazioni', icon: Settings },
   ]},
 ]
 
 const BREADCRUMBS = {
-  '/': 'Dashboard', '/clienti': 'Clienti', '/pratiche': 'Pratiche',
-  '/calendario': 'Calendario', '/rateizzi': 'Rateizzi',
-  '/rottamazioni': 'Rottamazioni', '/cassa': 'Reg. Cassa',
-  '/documenti': 'Documenti', '/portali': 'Portali',
-  '/guide': 'Guide', '/email-ai': 'Email AI',
-  '/notifiche': 'Notifiche', '/impostazioni': 'Impostazioni', '/report': 'Report',
+  '/': 'Dashboard', '/notifiche': 'Notifiche', '/pratiche': 'Pratiche',
+  '/calendario': 'Calendario', '/appuntamenti': 'Appuntamenti', '/rottamazioni': 'Rottamazioni', '/rateizzi': 'Rateizzi',
+  '/clienti': 'Clienti', '/moduli': 'Moduli', '/rubrica': 'Rubrica',
+  '/portali': 'Accessi Portali', '/impostazioni': 'Impostazioni',
 }
 
 export default function Layout() {
@@ -154,9 +150,11 @@ export default function Layout() {
                   <div style={{ position: 'relative', flexShrink: 0 }}>
                     <Icon size={15} />
                     {to === '/pratiche' && praticheUrgN > 0 && <span style={{ position:'absolute', top:-4, right:-5, background:'var(--amber)', color:'#000', fontSize:8, fontWeight:800, width:13, height:13, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', border:'1.5px solid var(--bg2)' }}>{praticheUrgN > 9 ? '9+' : praticheUrgN}</span>}
+                    {to === '/notifiche' && notifN > 0 && <span style={{ position:'absolute', top:-4, right:-5, background:'var(--red)', color:'#fff', fontSize:8, fontWeight:800, width:13, height:13, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', border:'1.5px solid var(--bg2)' }}>{notifN > 9 ? '9+' : notifN}</span>}
                   </div>
                   {!col && <span>{label}</span>}
                   {!col && to === '/pratiche' && praticheUrgN > 0 && <span style={{ marginLeft:'auto', background:'var(--amber-dim)', color:'var(--amber2)', border:'1px solid rgba(245,158,11,.2)', fontSize:10, fontWeight:700, padding:'1px 6px', borderRadius:99 }}>{praticheUrgN}</span>}
+                  {!col && to === '/notifiche' && notifN > 0 && <span style={{ marginLeft:'auto', background:'var(--red-dim)', color:'#dc2626', border:'1px solid rgba(239,68,68,.2)', fontSize:10, fontWeight:700, padding:'1px 6px', borderRadius:99 }}>{notifN}</span>}
                 </NavLink>
               ))}
             </div>
@@ -165,19 +163,6 @@ export default function Layout() {
 
         {/* Bottom system */}
         <div style={{ padding: '8px 8px 10px', borderTop: '1px solid var(--border)' }}>
-          <div className="nav-section-label" style={{ marginBottom: 4 }}>{!col ? 'SISTEMA' : ''}</div>
-          <NavLink to="/notifiche" className={({ isActive }) => `nav-item${isActive ? ' nav-active' : ''}`} style={{ marginBottom: 2 }} title={col ? 'Notifiche' : undefined}>
-            <div style={{ position: 'relative', flexShrink: 0 }}>
-              <Bell size={15} />
-              {notifN > 0 && <span style={{ position: 'absolute', top: -4, right: -5, background: 'var(--red)', color: '#fff', fontSize: 8, fontWeight: 800, width: 13, height: 13, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid var(--bg2)' }}>{notifN > 9 ? '9+' : notifN}</span>}
-            </div>
-            {!col && <span>Notifiche</span>}
-            {!col && notifN > 0 && <span style={{ marginLeft: 'auto', background: 'var(--red-dim)', color: '#f87171', border: '1px solid rgba(239,68,68,.2)', fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 99 }}>{notifN}</span>}
-          </NavLink>
-          <NavLink to="/impostazioni" className={({ isActive }) => `nav-item${isActive ? ' nav-active' : ''}`} style={{ marginBottom: 10 }} title={col ? 'Impostazioni' : undefined}>
-            <Settings size={15} style={{ flexShrink: 0 }} />{!col && <span>Impostazioni</span>}
-          </NavLink>
-
           {/* User card */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 9, background: 'var(--bg3)', border: '1px solid var(--border2)' }}>
             <div style={{ width: 28, height: 28, borderRadius: 7, flexShrink: 0, background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: '#fff', fontSize: 10.5, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', letterSpacing: '-.02em' }}>{initials}</div>
@@ -188,7 +173,7 @@ export default function Layout() {
                   <div style={{ fontSize: 10, color: 'var(--text4)', textTransform: 'capitalize' }}>{profile?.ruolo || 'admin'}</div>
                 </div>
                 <button onClick={signOut} title="Esci" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text4)', padding: 4, display: 'flex', borderRadius: 5, transition: 'color .15s' }}
-                  onMouseEnter={e => e.currentTarget.style.color = '#f87171'}
+                  onMouseEnter={e => e.currentTarget.style.color = '#dc2626'}
                   onMouseLeave={e => e.currentTarget.style.color = 'var(--text4)'}>
                   <LogOut size={13} />
                 </button>
@@ -284,7 +269,7 @@ export default function Layout() {
               border: `1px solid ${notifN > 0 ? 'rgba(239,68,68,.2)' : 'var(--border2)'}`,
               transition: 'all .12s',
             }}>
-              <Bell size={14} color={notifN > 0 ? '#f87171' : 'var(--text4)'} />
+              <Bell size={14} color={notifN > 0 ? '#dc2626' : 'var(--text4)'} />
               {notifN > 0 && <span style={{ position: 'absolute', top: -5, right: -5, background: 'var(--red)', color: '#fff', fontSize: 9, fontWeight: 800, minWidth: 16, height: 16, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px', border: '2px solid var(--bg2)' }}>{notifN > 99 ? '99+' : notifN}</span>}
             </NavLink>
           </div>
@@ -355,7 +340,6 @@ export default function Layout() {
         </div>
       )}
 
-      <LexAI />
       <FAB />
     </div>
   )

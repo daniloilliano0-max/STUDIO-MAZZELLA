@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
+import { useToast } from '../components/Toast'
 import { Globe, Plus, Eye, EyeOff, Copy, Check, Trash2, X, Lock, ExternalLink, Search } from 'lucide-react'
+import Modal from '../components/Modal'
+import { ordinaClienti } from '../lib/clienti'
 
 const EMPTY = { nome_portale:'', cliente_id:'', username:'', password:'', pin:'', url:'', note:'' }
 
@@ -13,6 +16,7 @@ const PORTALI_NOTI = [
 ]
 
 export default function AccessiPortali() {
+  const toast = useToast()
   const [portali, setPortali] = useState([])
   const [clienti, setClienti] = useState([])
   const [modal, setModal] = useState(false)
@@ -29,13 +33,15 @@ export default function AccessiPortali() {
       supabase.from('accessi_portali').select('*, clienti(ragione_sociale,nome,cognome)').order('nome_portale'),
       supabase.from('clienti').select('id,ragione_sociale,nome,cognome').order('ragione_sociale'),
     ])
-    setPortali(p||[]); setClienti(c||[])
+    setPortali(p||[]); setClienti(ordinaClienti(c))
   }
 
   async function salva() {
     setSaving(true)
-    await supabase.from('accessi_portali').insert([{ ...form, cliente_id:form.cliente_id||null }])
-    setSaving(false); setModal(false); setForm(EMPTY); load()
+    const { error } = await supabase.from('accessi_portali').insert([{ ...form, cliente_id:form.cliente_id||null }])
+    setSaving(false)
+    if (error) { toast('Errore nel salvataggio: ' + error.message, 'error'); return }
+    setModal(false); setForm(EMPTY); load()
   }
 
   async function elimina(id) {
@@ -102,7 +108,7 @@ export default function AccessiPortali() {
                       {show[`${p.id}_${f.key}`] ? <EyeOff size={12}/> : <Eye size={12}/>}
                     </button>
                   )}
-                  <button onClick={() => copia(f.value, `${p.id}_${f.key}`)} style={{ background:'none', border:'none', cursor:'pointer', color:copiato[`${p.id}_${f.key}`]?'#4ade80':'var(--text4)', display:'flex', flexShrink:0, transition:'color .15s' }}>
+                  <button onClick={() => copia(f.value, `${p.id}_${f.key}`)} style={{ background:'none', border:'none', cursor:'pointer', color:copiato[`${p.id}_${f.key}`]?'#16a34a':'var(--text4)', display:'flex', flexShrink:0, transition:'color .15s' }}>
                     {copiato[`${p.id}_${f.key}`] ? <Check size={12}/> : <Copy size={12}/>}
                   </button>
                 </div>
@@ -121,8 +127,7 @@ export default function AccessiPortali() {
       </div>
 
       {modal && (
-        <div className="overlay" onClick={() => setModal(false)}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
+        <Modal onClose={() => setModal(false)}>
             <div className="modal-header">
               <div>
                 <h2 style={{ fontSize:15.5, fontWeight:700, color:'var(--text1)', letterSpacing:'-.03em' }}>Nuovo accesso portale</h2>
@@ -144,7 +149,7 @@ export default function AccessiPortali() {
                 </div>
               </div>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-                <div><label className="lbl">Nome portale *</label><input className="inp" autoFocus value={form.nome_portale} onChange={e => setForm(f=>({...f,nome_portale:e.target.value}))} placeholder="AdE, INPS, F24..." /></div>
+                <div><label className="lbl">Nome portale *</label><input className="inp" value={form.nome_portale} onChange={e => setForm(f=>({...f,nome_portale:e.target.value}))} placeholder="AdE, INPS, F24..." /></div>
                 <div><label className="lbl">Cliente</label>
                   <select className="inp" value={form.cliente_id} onChange={e => setForm(f=>({...f,cliente_id:e.target.value}))}>
                     <option value="">— Nessuno —</option>
@@ -166,8 +171,7 @@ export default function AccessiPortali() {
                 {saving ? 'Salvo...' : <><Lock size={13}/> Salva accesso</>}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

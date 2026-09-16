@@ -16,7 +16,7 @@ export default function Login() {
 
   return (
     <div style={{
-      minHeight: '100vh', background: '#0a0f1e',
+      minHeight: '100vh', background: 'var(--bg)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
       position: 'relative', overflow: 'hidden',
     }}>
@@ -36,11 +36,11 @@ export default function Login() {
           <div style={{ width: 50, height: 50, borderRadius: 13, margin: '0 auto 14px', background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 24px rgba(37,99,235,0.35)' }}>
             <span style={{ fontSize: 22, fontWeight: 900, color: '#fff' }}>M</span>
           </div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: '#f1f5f9', letterSpacing: '-.03em', marginBottom: 5 }}>Studio Mazzella</h1>
-          <p style={{ fontSize: 13, color: '#475569' }}>Accedi al gestionale interno</p>
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: 'var(--text1)', letterSpacing: '-.03em', marginBottom: 5 }}>Studio Mazzella</h1>
+          <p style={{ fontSize: 13, color: 'var(--text3)' }}>Accedi al gestionale interno</p>
         </div>
 
-        <div style={{ background: '#161b27', border: '1px solid #1e2a40', borderRadius: 16, padding: '26px 26px 22px', boxShadow: '0 24px 64px rgba(0,0,0,.5)' }}>
+        <div style={{ background: 'var(--bg3)', border: '1px solid var(--border2)', borderRadius: 16, padding: '26px 26px 22px', boxShadow: '0 20px 50px rgba(15,20,32,.12)' }}>
           <form onSubmit={login} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div><label className="lbl">Email</label>
               <input className="inp" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="nome@studiomazzella.it" required autoFocus />
@@ -48,13 +48,13 @@ export default function Login() {
             <div><label className="lbl">Password</label>
               <input className="inp" type="password" value={pass} onChange={e => setPass(e.target.value)} placeholder="••••••••" required />
             </div>
-            {err && <div style={{ padding: '9px 12px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, fontSize: 13, color: '#f87171' }}>{err}</div>}
+            {err && <div style={{ padding: '9px 12px', background: 'var(--red-dim)', border: '1px solid rgba(220,38,38,0.2)', borderRadius: 8, fontSize: 13, color: 'var(--red)' }}>{err}</div>}
             <button type="submit" className="btn btn-gold" disabled={loading} style={{ width: '100%', justifyContent: 'center', padding: '11px', fontSize: 14, marginTop: 2, borderRadius: 10 }}>
               {loading ? <><span className="spinner" style={{ width: 15, height: 15, borderTopColor: '#fff', borderColor: 'rgba(255,255,255,.3)' }} /> Accesso...</> : 'Accedi'}
             </button>
           </form>
         </div>
-        <p style={{ textAlign: 'center', fontSize: 11, color: '#334155', marginTop: 16 }}>Studio Mazzella · Gestionale v8</p>
+        <p style={{ textAlign: 'center', fontSize: 11, color: 'var(--text4)', marginTop: 16 }}>Studio Mazzella · Gestionale v8</p>
       </div>
     </div>
   )

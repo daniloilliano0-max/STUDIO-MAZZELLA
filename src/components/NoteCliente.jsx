@@ -5,8 +5,8 @@ import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
 
 const TIPI = [
-  { v:'nota',      l:'Nota',         color:'#60a5fa', icon:'💬' },
-  { v:'chiamata',  l:'Chiamata',     color:'#4ade80', icon:'📞' },
+  { v:'nota',      l:'Nota',         color:'#2563eb', icon:'💬' },
+  { v:'chiamata',  l:'Chiamata',     color:'#16a34a', icon:'📞' },
   { v:'incontro',  l:'Incontro',     color:'#a855f7', icon:'🤝' },
   { v:'documento', l:'Documento',    color:'#f59e0b', icon:'📄' },
   { v:'urgente',   l:'Urgente',      color:'#ef4444', icon:'🚨' },

@@ -64,8 +64,8 @@ export default function Notifiche() {
         </div>
         {urgenti > 0 && (
           <div style={{ display:'flex', alignItems:'center', gap:7, background:'var(--red-dim)', border:'1px solid rgba(239,68,68,.25)', borderRadius:9, padding:'8px 14px' }}>
-            <AlertTriangle size={13} color="#f87171" />
-            <span style={{ fontSize:12.5, fontWeight:700, color:'#f87171' }}>
+            <AlertTriangle size={13} color="#dc2626" />
+            <span style={{ fontSize:12.5, fontWeight:700, color:'#dc2626' }}>
               {urgenti} {urgenti === 1 ? 'scadenza urgente' : 'scadenze urgenti'}
             </span>
           </div>
@@ -153,7 +153,7 @@ export default function Notifiche() {
                       <Calendar size={11} />{format(new Date(s.data_scadenza),'EEEE d MMMM',{locale:it})}
                     </span>
                     {s.importo > 0 && (
-                      <span style={{ display:'flex', alignItems:'center', gap:4, color:'#fbbf24', fontWeight:600 }}>
+                      <span style={{ display:'flex', alignItems:'center', gap:4, color:'#d97706', fontWeight:600 }}>
                         <Euro size={11} />€{parseFloat(s.importo).toLocaleString('it-IT')}
                       </span>
                     )}

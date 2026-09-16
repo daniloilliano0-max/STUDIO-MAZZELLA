@@ -10,9 +10,9 @@ import {
 import Rottamazioni from './Rottamazioni'
 import NoteCliente from '../components/NoteCliente'
 
-const TABS = ['Dati', 'Pratiche', 'Rateizzi', 'Rottamazione', 'Documenti', 'Portali', 'Note', 'Attività']
-const STATI_BADGE = { aperta: 'badge-blue', in_corso: 'badge-gold', completata: 'badge-green', sospesa: 'badge-orange', in_attesa: 'badge-purple', archiviata: 'badge-gray' }
-const STATI_LABEL = { aperta: 'Aperta', in_corso: 'In corso', completata: 'Completata', sospesa: 'Sospesa', in_attesa: 'In attesa', archiviata: 'Archiviata' }
+const TABS = ['Dati', 'Pratiche', 'Rateizzi', 'Rottamazione', 'Moduli', 'Portali', 'Note', 'Attività']
+const STATI_BADGE = { da_iniziare: 'badge-blue', in_lavorazione: 'badge-gold', in_attesa_cliente: 'badge-purple', inviata: 'badge-blue', completata: 'badge-green' }
+const STATI_LABEL = { da_iniziare: 'Da iniziare', in_lavorazione: 'In lavorazione', in_attesa_cliente: 'In attesa cliente', inviata: 'Inviata', completata: 'Completata' }
 
 export default function ClienteDettaglio() {
   const { id } = useParams()
@@ -27,7 +27,7 @@ export default function ClienteDettaglio() {
   const [documenti, setDocumenti] = useState([])
   const [portali, setPortali] = useState([])
   const [nuovaPratica, setNuovaPratica] = useState(false)
-  const [formPratica, setFormPratica] = useState({ titolo: '', stato: 'aperta', priorita: 'normale', data_scadenza: '', note: '' })
+  const [formPratica, setFormPratica] = useState({ titolo: '', stato: 'da_iniziare', priorita: 'media', data_scadenza: '', note: '' })
   const [saving, setSaving] = useState(false)
 
   useEffect(() => { load() }, [id])
@@ -46,17 +46,21 @@ export default function ClienteDettaglio() {
 
   async function saveEdit() {
     setSaving(true)
-    await supabase.from('clienti').update(form).eq('id', id)
-    setSaving(false); setEdit(false); load()
+    const { error } = await supabase.from('clienti').update(form).eq('id', id)
+    setSaving(false)
+    if (error) { toast('Errore nel salvataggio: ' + error.message, 'error'); return }
+    setEdit(false); load()
     toast('Cliente aggiornato', 'success')
   }
 
   async function salvaPratica() {
     if (!formPratica.titolo.trim()) return
     setSaving(true)
-    await supabase.from('pratiche').insert([{ ...formPratica, cliente_id: id }])
-    setSaving(false); setNuovaPratica(false)
-    setFormPratica({ titolo: '', stato: 'aperta', priorita: 'normale', data_scadenza: '', note: '' })
+    const { error } = await supabase.from('pratiche').insert([{ ...formPratica, cliente_id: id }])
+    setSaving(false)
+    if (error) { toast('Errore nel salvataggio: ' + error.message, 'error'); return }
+    setNuovaPratica(false)
+    setFormPratica({ titolo: '', stato: 'da_iniziare', priorita: 'media', data_scadenza: '', note: '' })
     toast('Pratica aggiunta', 'success')
     load()
   }
@@ -73,8 +77,8 @@ export default function ClienteDettaglio() {
   const label = c.ragione_sociale || `${c.nome || ''} ${c.cognome || ''}`.trim()
   const initials = label.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
   const isSocieta = c.tipo === 'societa'
-  const counts = { Pratiche: pratiche.length, Rateizzi: rateizzi.length, Documenti: documenti.length, Portali: portali.length, Attività: pratiche.length + rateizzi.length }
-  const pratAperte = pratiche.filter(p => p.stato !== 'completata' && p.stato !== 'archiviata').length
+  const counts = { Pratiche: pratiche.length, Rateizzi: rateizzi.length, Moduli: documenti.length, Portali: portali.length, Attività: pratiche.length + rateizzi.length }
+  const pratAperte = pratiche.filter(p => p.stato !== 'completata' && p.stato !== 'inviata').length
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -211,7 +215,7 @@ export default function ClienteDettaglio() {
           {nuovaPratica && (
             <div className="card" style={{ border: '1px solid var(--blue-glow)' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div><label className="lbl">Titolo *</label><input className="inp" autoFocus value={formPratica.titolo} onChange={e => setFormPratica(f=>({...f,titolo:e.target.value}))} placeholder="Es. Dichiarazione redditi 2024" /></div>
+                <div><label className="lbl">Titolo *</label><input className="inp" value={formPratica.titolo} onChange={e => setFormPratica(f=>({...f,titolo:e.target.value}))} placeholder="Es. Dichiarazione redditi 2024" /></div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
                   <div><label className="lbl">Stato</label>
                     <select className="inp" value={formPratica.stato} onChange={e => setFormPratica(f=>({...f,stato:e.target.value}))}>
@@ -220,7 +224,7 @@ export default function ClienteDettaglio() {
                   </div>
                   <div><label className="lbl">Priorità</label>
                     <select className="inp" value={formPratica.priorita} onChange={e => setFormPratica(f=>({...f,priorita:e.target.value}))}>
-                      {['bassa','normale','alta','urgente'].map(p=><option key={p} value={p} style={{ textTransform: 'capitalize' }}>{p}</option>)}
+                      {['bassa','media','alta','urgente'].map(p=><option key={p} value={p} style={{ textTransform: 'capitalize' }}>{p}</option>)}
                     </select>
                   </div>
                   <div><label className="lbl">Scadenza</label><input className="inp" type="date" value={formPratica.data_scadenza} onChange={e => setFormPratica(f=>({...f,data_scadenza:e.target.value}))} /></div>
@@ -269,7 +273,7 @@ export default function ClienteDettaglio() {
                 {rateizzi.map(r => (
                   <tr key={r.id} className="tr">
                     <td className="td" style={{ fontWeight: 500, color: 'var(--text1)' }}>{r.titolo}</td>
-                    <td className="td" style={{ fontWeight: 600, color: '#fbbf24' }}>€ {parseFloat(r.importo_totale||0).toLocaleString('it-IT')}</td>
+                    <td className="td" style={{ fontWeight: 600, color: '#d97706' }}>€ {parseFloat(r.importo_totale||0).toLocaleString('it-IT')}</td>
                     <td className="td" style={{ fontSize: 12, color: 'var(--text3)' }}>{r.numero_rate} rate</td>
                     <td className="td"><span className={`badge ${r.stato === 'attiva' ? 'badge-green' : r.stato === 'decaduta' ? 'badge-red' : 'badge-gray'}`}>{r.stato}</span></td>
                   </tr>
@@ -284,7 +288,7 @@ export default function ClienteDettaglio() {
       {tab === 'Rottamazione' && <Rottamazioni clienteId={id} />}
 
       {/* ── TAB DOCUMENTI ── */}
-      {tab === 'Documenti' && (
+      {tab === 'Moduli' && (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           {documenti.length === 0 ? (
             <div className="empty-state"><div className="empty-state-title">Nessun documento</div></div>
@@ -333,7 +337,7 @@ export default function ClienteDettaglio() {
               <div style={{ width: 1, background: 'var(--border2)' }} />
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--text1)', letterSpacing: '-.05em' }}>{documenti.length}</div>
-                <div style={{ fontSize: 11, color: 'var(--text4)' }}>Documenti</div>
+                <div style={{ fontSize: 11, color: 'var(--text4)' }}>Moduli</div>
               </div>
             </div>
           </div>

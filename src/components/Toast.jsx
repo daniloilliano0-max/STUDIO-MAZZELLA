@@ -4,10 +4,10 @@ import { CheckCircle, XCircle, Info, AlertTriangle, X } from 'lucide-react'
 const ToastCtx = createContext(null)
 
 const ICONS = {
-  success: <CheckCircle size={15} color="#4ade80" />,
-  error:   <XCircle    size={15} color="#f87171" />,
-  info:    <Info       size={15} color="#93c5fd" />,
-  warning: <AlertTriangle size={15} color="#fbbf24" />,
+  success: <CheckCircle size={15} color="#16a34a" />,
+  error:   <XCircle    size={15} color="#dc2626" />,
+  info:    <Info       size={15} color="#2563eb" />,
+  warning: <AlertTriangle size={15} color="#d97706" />,
 }
 
 export function ToastProvider({ children }) {
